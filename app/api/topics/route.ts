@@ -1,17 +1,17 @@
-import { NextResponse } from "next/server";
-import clientPromise from "@/lib/mongodb";
+import { nanoid } from "nanoid";
+import { getDB, Topic } from "../utils";
 
 export async function GET() {
-  try {
-    const client = await clientPromise;
-    const db = client.db("development");
-    const restaurants = await db.collection("topics").find({}).toArray();
+  const db = await getDB();
+  const topics = await db.collection<Topic>("topics").find({}).toArray();
+  return Response.json(topics);
+}
 
-    return NextResponse.json(restaurants);
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to fetch restaurants" },
-      { status: 500 },
-    );
-  }
+export async function POST() {
+  const db = await getDB();
+  const topics = await db.collection<Topic>("topics").insertOne({
+    _id: nanoid(4),
+    title: "TITLE",
+  });
+  return Response.json(topics);
 }
