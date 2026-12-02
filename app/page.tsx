@@ -21,7 +21,7 @@ export function NewTopic() {
   const [title, setTitle] = useState("");
   const [loading, setLoading] = useState(false);
   const [openDialog, setOpenDialog] = useState(false);
-  const { user, isLoaded } = useUser();
+  const { user } = useUser();
 
   function saveTopic() {
     setLoading(true);
@@ -57,7 +57,11 @@ export function NewTopic() {
             <DialogFooter>
               <DialogClose
                 render={
-                  <Button variant="outline" disabled={loading}>
+                  <Button
+                    variant="outline"
+                    disabled={loading}
+                    onClick={() => setOpenDialog(false)}
+                  >
                     Cancel
                   </Button>
                 }
