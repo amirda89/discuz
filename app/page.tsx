@@ -17,7 +17,7 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { Topic } from "./api/utils";
 
-export function NewTopic() {
+export function NewTopic({ onAdd }: { onAdd: () => void }) {
   const [title, setTitle] = useState("");
   const [loading, setLoading] = useState(false);
   const [openDialog, setOpenDialog] = useState(false);
@@ -29,6 +29,7 @@ export function NewTopic() {
       setLoading(false);
       setOpenDialog(false);
       console.log(res);
+      onAdd();
     });
   }
 
@@ -80,12 +81,17 @@ export function NewTopic() {
 export default function Home() {
   const [topics, setTopics] = useState([]);
 
-  useEffect(() => {
+  function getTopics() {
     axios.get("/api/topics").then((res) => setTopics(res.data));
+  }
+
+  useEffect(() => {
+    getTopics();
   }, []);
+
   return (
     <>
-      <NewTopic />
+      <NewTopic onAdd={getTopics} />
       {topics.map((topic: Topic) => (
         <div key={topic._id}>{topic.title}</div>
       ))}
