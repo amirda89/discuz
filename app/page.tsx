@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useUser } from "@clerk/nextjs";
 import axios from "axios";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Topic } from "./api/utils";
 
@@ -30,6 +31,7 @@ export function NewTopic({ onAdd }: { onAdd: () => void }) {
       setOpenDialog(false);
       console.log(res);
       onAdd();
+      setTitle("");
     });
   }
 
@@ -93,7 +95,9 @@ export default function Home() {
     <>
       <NewTopic onAdd={getTopics} />
       {topics.map((topic: Topic) => (
-        <div key={topic._id}>{topic.title}</div>
+        <div className="border-1 p-3 m-1" key={topic._id}>
+          <Link href={`/topics/${topic._id}`}>{topic.title}</Link>
+        </div>
       ))}
     </>
   );
