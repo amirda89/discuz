@@ -9,12 +9,12 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const { title, userId } = await request.json();
+  const { title, user } = await request.json();
   const db = await getDB();
   const topics = await db.collection<Topic>("topics").insertOne({
     _id: nanoid(4),
     title,
-    userId,
+    user,
   });
   return new Response(null, { status: 204 });
 }

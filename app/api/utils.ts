@@ -3,7 +3,7 @@ import clientPromise from "@/lib/mongodb";
 export interface Topic {
   _id: string;
   title: string;
-  userId: string;
+  [key: string]: any;
 }
 
 export async function getDB() {

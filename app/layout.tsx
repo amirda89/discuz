@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
+import { cn } from "@/lib/utils";
 import { ClerkProvider, Show, SignIn, UserButton } from "@clerk/nextjs";
+import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
-import { Inter } from "next/font/google";
-import { cn } from "@/lib/utils";
 
-const inter = Inter({subsets:['latin'],variable:'--font-sans'});
+const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
   title: "Discuz - Social Chatting Platform",
@@ -14,7 +14,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={cn("h-full", "antialiased", "font-sans", inter.variable)}>
+    <html
+      lang="en"
+      className={cn("h-full", "antialiased", "font-sans", inter.variable)}
+    >
       <body className="min-h-full flex flex-col">
         <ClerkProvider>
           <Suspense
@@ -32,9 +35,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
             <Show when="signed-in">
               <header className="sticky top-0 z-40 border-b border-gray-200/70 bg-[#f4f4f8]/80 backdrop-blur-md dark:border-gray-800/70 dark:bg-[#0c0c12]/80">
-                <div className="mx-auto flex h-14 w-full max-w-[680px] items-center justify-between px-4">
-                  <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                    Show Tracker
+                <div className="mx-auto flex h-14 w-full items-center justify-between px-4">
+                  <span className="text-md font-bold text-gray-800 dark:text-gray-300">
+                    Discuz
                   </span>
                   <UserButton />
                 </div>

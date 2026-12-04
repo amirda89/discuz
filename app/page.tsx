@@ -26,13 +26,21 @@ export function NewTopic({ onAdd }: { onAdd: () => void }) {
 
   function saveTopic() {
     setLoading(true);
-    axios.post("/api/topics", { title, userId: user?.id }).then((res) => {
-      setLoading(false);
-      setOpenDialog(false);
-      console.log(res);
-      onAdd();
-      setTitle("");
-    });
+    axios
+      .post("/api/topics", {
+        title,
+        user: {
+          userId: user?.id,
+          displayName: user?.firstName,
+        },
+      })
+      .then((res) => {
+        setLoading(false);
+        setOpenDialog(false);
+        console.log(res);
+        onAdd();
+        setTitle("");
+      });
   }
 
   return (
@@ -97,6 +105,7 @@ export default function Home() {
       {topics.map((topic: Topic) => (
         <div className="border-1 p-3 m-1" key={topic._id}>
           <Link href={`/topics/${topic._id}`}>{topic.title}</Link>
+          <div className="text-sm text-gray-700">{topic.user.displayName}</div>
         </div>
       ))}
     </>
