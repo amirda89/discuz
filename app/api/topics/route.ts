@@ -1,5 +1,6 @@
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { nanoid } from "nanoid";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getDB, Topic } from "../utils";
 
 export async function GET() {
@@ -9,12 +10,28 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const { title, user } = await request.json();
+  const { userId } = await auth();
+  if (!userId) {
+    return NextResponse.json(
+      {
+        error: "Unauthorized",
+      },
+      {
+        status: 401,
+      },
+    );
+  }
+
+  const clerkUser = await currentUser();
+  const { title } = await request.json();
   const db = await getDB();
   const topics = await db.collection<Topic>("topics").insertOne({
     _id: nanoid(4),
     title,
-    user,
+    user: {
+      id: userId,
+      displayName: clerkUser?.firstName,
+    },
   });
   return new Response(null, { status: 204 });
 }
