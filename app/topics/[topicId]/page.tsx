@@ -1,124 +1,323 @@
 "use client";
 
-import { Topic } from "@/app/api/utils";
+import { Post, Topic } from "@/app/api/utils";
 import { UploadButton } from "@/lib/uploadthing";
+import { Button } from "@base-ui/react";
+import { useAuth } from "@clerk/nextjs";
 import axios from "axios";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export default function Page() {
   const [topic, setTopic] = useState<Topic>();
-  const [imageUrl, setImageUrl] = useState<string>();
+  const [image, setImage] = useState("");
+  const [message, setMessage] = useState("");
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(false);
+
   const params = useParams();
   const { topicId } = params;
+  const { getToken, userId } = useAuth();
 
   function getTopic() {
-    axios.get(`/api/topics/${topicId}`).then(({ data }) => setTopic(data));
+    axios.get(`/api/topics/${topicId}`).then(({ data }) => {
+      setTopic(data);
+    });
+  }
+
+  function getPosts() {
+    axios.get(`/api/posts?topicId=${topicId}`).then(({ data }) => {
+      setPosts(data);
+    });
+  }
+
+  async function sendMessage() {
+    if (!message.trim() && !image) return;
+
+    setLoading(true);
+
+    try {
+      const token = await getToken();
+
+      await axios.post(
+        "/api/posts",
+        { topicId, message, image },
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+
+      // Clear composer after successful sending
+      setMessage("");
+      setImage("");
+
+      getPosts();
+    } catch (error) {
+      console.error("Failed to send message:", error);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
     getTopic();
+    getPosts();
   }, []);
 
-  if (!topic)
+  if (!topic) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-blue-600" />
-          <p className="text-sm text-gray-500">Loading topic...</p>
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-600" />
+          <p className="text-sm font-medium text-slate-500">
+            Loading conversation...
+          </p>
         </div>
       </div>
     );
+  }
 
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-12">
-      <div className="mx-auto max-w-2xl">
-        <div className="mb-8">
-          <p className="mb-2 text-sm font-medium text-blue-600">Topic</p>
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900">
-            {topic.title}
-          </h1>
-          <p className="mt-2 text-sm text-gray-500">
-            Upload an image for this topic.
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-          <div className="mb-5">
-            <h2 className="text-lg font-semibold text-gray-900">Topic Image</h2>
-            <p className="mt-1 text-sm text-gray-500">
-              Choose an image to upload and preview it here.
-            </p>
+    <main className="min-h-[100dvh] bg-slate-100 p-0 sm:p-3 md:p-5">
+      <div className="mx-auto flex h-[100dvh] max-w-5xl flex-col overflow-hidden bg-white shadow-sm sm:h-[calc(100dvh-24px)] sm:rounded-2xl sm:border sm:border-slate-200 md:h-[calc(100dvh-40px)]">
+        {/* HEADER */}
+        <header className="z-10 flex shrink-0 items-center gap-3 border-b border-slate-100 bg-white px-4 py-3 sm:px-6 sm:py-4">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
+            <svg
+              className="h-6 w-6"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={1.8}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M8 10h8m-8 4h5m-9 6 1.8-4.5A8 8 0 1 1 19 17.5L21 20H4Z"
+              />
+            </svg>
           </div>
 
-          {imageUrl ? (
-            <div className="space-y-4">
-              <div className="overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
-                <img
-                  src={imageUrl}
-                  alt="Uploaded topic"
-                  className="max-h-[400px] w-full object-contain"
-                />
-              </div>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-sm font-bold text-slate-900 sm:text-base">
+              {topic.title}
+            </h1>
+            <p className="mt-0.5 text-xs text-slate-500">Group conversation</p>
+          </div>
 
-              <div className="flex items-center gap-2 text-sm text-green-600">
-                <span className="h-2 w-2 rounded-full bg-green-500" />
-                Image uploaded successfully
-              </div>
+          <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1.5 sm:px-3">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span className="text-[10px] font-semibold text-emerald-700 sm:text-xs">
+              Discussion
+            </span>
+          </div>
+        </header>
 
-              <UploadButton
-                endpoint="imageUploader"
-                onClientUploadComplete={(res) => {
-                  const imageUrl = res[0].ufsUrl;
-                  console.log(imageUrl);
-                  setImageUrl(imageUrl);
-                }}
-                onUploadError={(err) => alert(err.message)}
-              />
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-6 py-12 text-center transition hover:border-blue-400 hover:bg-blue-50/30">
-              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-blue-100 text-blue-600">
+        {/* CHAT MESSAGES */}
+        <section className="flex-1 overflow-y-auto bg-[#f5f7fb] px-3 py-5 sm:px-6 sm:py-6">
+          <div className="mb-6 flex justify-center">
+            <span className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-[10px] font-medium text-slate-400 shadow-sm sm:text-xs">
+              Welcome to the conversation
+            </span>
+          </div>
+
+          {posts.length === 0 ? (
+            <div className="flex min-h-[300px] flex-col items-center justify-center px-4 text-center">
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-indigo-100 text-indigo-500">
                 <svg
-                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-8 w-8"
                   fill="none"
                   viewBox="0 0 24 24"
-                  strokeWidth={1.5}
                   stroke="currentColor"
-                  className="h-7 w-7"
+                  strokeWidth={1.5}
                 >
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-4.5-6L12 6m0 0L7.5 10.5M12 6v12"
+                    d="M8 10h8m-8 4h5m-9 6 1.8-4.5A8 8 0 1 1 19 17.5L21 20H4Z"
                   />
                 </svg>
               </div>
 
-              <h3 className="text-base font-semibold text-gray-900">
-                Upload your image
-              </h3>
+              <h2 className="text-lg font-bold text-slate-800">
+                No messages yet
+              </h2>
 
-              <p className="mt-2 mb-6 max-w-xs text-sm text-gray-500">
-                Select an image from your device to upload.
+              <p className="mt-2 max-w-xs text-sm leading-6 text-slate-400">
+                Start the conversation! Send your first message or share an
+                image.
               </p>
+            </div>
+          ) : (
+            <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+              {posts.map((post: Post) => {
+                // Change clerkId if your database uses a different
+                // property to store the Clerk user ID.
+                const isMine = post.user.id === userId;
 
+                return (
+                  <div
+                    key={post._id}
+                    className={`flex w-full items-end gap-2 sm:gap-3 ${
+                      isMine ? "justify-end" : "justify-start"
+                    }`}
+                  >
+                    {/* OTHER USER AVATAR */}
+                    {!isMine && (
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700 sm:h-9 sm:w-9">
+                        {post.user.displayName?.charAt(0)?.toUpperCase() || "U"}
+                      </div>
+                    )}
+
+                    {/* MESSAGE CONTENT */}
+                    <div
+                      className={`flex min-w-0 max-w-[82%] flex-col sm:max-w-[70%] ${
+                        isMine ? "items-end" : "items-start"
+                      }`}
+                    >
+                      {/* USER NAME */}
+                      {!isMine && (
+                        <span className="mb-1.5 ml-1 text-[11px] font-semibold text-slate-500 sm:text-xs">
+                          {post.user.displayName || "User"}
+                        </span>
+                      )}
+
+                      {/* BUBBLE */}
+                      <div
+                        className={`min-w-0 overflow-hidden rounded-2xl px-3.5 py-2.5 shadow-sm sm:px-4 sm:py-3 ${
+                          isMine
+                            ? "rounded-br-sm bg-indigo-600 text-white"
+                            : "rounded-bl-sm border border-slate-100 bg-white text-slate-800"
+                        }`}
+                      >
+                        {post.message && (
+                          <p
+                            className={`whitespace-pre-wrap break-words text-sm leading-6 ${
+                              isMine ? "text-white" : "text-slate-800"
+                            }`}
+                          >
+                            {post.message}
+                          </p>
+                        )}
+
+                        {post.image && (
+                          <img
+                            src={post.image}
+                            alt="Shared image"
+                            className={`max-h-80 w-full rounded-xl object-cover ${
+                              post.message ? "mt-2" : ""
+                            }`}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* MESSAGE COMPOSER */}
+        <footer className="shrink-0 border-t border-slate-100 bg-white px-3 py-3 sm:px-6 sm:py-4">
+          {/* IMAGE PREVIEW */}
+          {image && (
+            <div className="mb-3 flex items-center gap-3 rounded-xl border border-indigo-100 bg-indigo-50 p-2.5">
+              <img
+                src={image}
+                alt="Image preview"
+                className="h-14 w-14 shrink-0 rounded-lg object-cover"
+              />
+
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-indigo-900">
+                  Image attached
+                </p>
+                <p className="mt-0.5 text-xs text-indigo-500">Ready to share</p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setImage("")}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white hover:text-red-500"
+                aria-label="Remove image"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
+          {/* INPUT AREA */}
+          <div className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2 transition focus-within:border-indigo-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-indigo-50 sm:gap-3">
+            {/* IMAGE UPLOAD */}
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center">
               <UploadButton
                 endpoint="imageUploader"
                 onClientUploadComplete={(res) => {
                   const imageUrl = res[0].ufsUrl;
-                  console.log(imageUrl);
-                  setImageUrl(imageUrl);
+                  setImage(imageUrl);
                 }}
                 onUploadError={(err) => alert(err.message)}
+                appearance={{
+                  button:
+                    "h-10 w-10 min-w-10 rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 text-xs transition",
+                  allowedContent: "hidden",
+                }}
+                content={{
+                  button: "📎",
+                }}
               />
-
-              <p className="mt-4 text-xs text-gray-400">
-                Supported image formats
-              </p>
             </div>
-          )}
-        </div>
+
+            {/* TEXTAREA */}
+            <textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  if (!loading && (message.trim() || image)) {
+                    sendMessage();
+                  }
+                }
+              }}
+              disabled={loading}
+              placeholder="Write a message..."
+              rows={1}
+              className="max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 disabled:opacity-50"
+            />
+
+            {/* SEND BUTTON */}
+            <Button
+              onClick={sendMessage}
+              disabled={loading || (!message.trim() && !image)}
+              className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40 sm:px-5"
+            >
+              {loading ? (
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+              ) : (
+                <>
+                  <span className="hidden sm:inline">Send</span>
+                  <svg
+                    className="h-4 w-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="m5 12 14-7-5 14-2-6-7-1Z"
+                    />
+                  </svg>
+                </>
+              )}
+            </Button>
+          </div>
+
+          <p className="mt-2 text-center text-[10px] text-slate-400 sm:text-[11px]">
+            Press Enter to send · Shift + Enter for new line
+          </p>
+        </footer>
       </div>
     </main>
   );

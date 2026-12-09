@@ -6,6 +6,12 @@ export interface Topic {
   [key: string]: any;
 }
 
+export interface Post {
+  _id: string;
+  topicId: string;
+  [key: string]: any;
+}
+
 export async function getDB() {
   const client = await clientPromise;
   const db = client.db("development");
