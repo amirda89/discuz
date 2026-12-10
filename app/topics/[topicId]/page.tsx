@@ -5,8 +5,11 @@ import { UploadButton } from "@/lib/uploadthing";
 import { Button } from "@base-ui/react";
 import { useAuth } from "@clerk/nextjs";
 import axios from "axios";
+import { Trash2 } from "lucide-react";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Markdown from "react-markdown";
+import TextareaAutosize from "react-textarea-autosize";
 
 export default function Page() {
   const [topic, setTopic] = useState<Topic>();
@@ -14,6 +17,10 @@ export default function Page() {
   const [message, setMessage] = useState("");
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
+  const [youtubeId, setYoutubeId] = useState<string | null>("");
+  const [activeDeleteId, setActiveDeleteId] = useState<string | null>("");
+  const longPressTimer = useRef<NodeJS.Timeout | null>(null);
+  const longPressTriggered = useRef(false);
 
   const params = useParams();
   const { topicId } = params;
@@ -31,6 +38,33 @@ export default function Page() {
     });
   }
 
+  function deleteMessage(postId: string | null) {
+    axios.delete(`/api/posts/${postId}`).then(() => getPosts());
+  }
+
+  function extractYoutubeId(text: String): string | null {
+    const regex =
+      /(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|embed\/|v\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+    const match = text.match(regex);
+    return match ? match[1] : null;
+  }
+
+  function handleTouchStart(postId: string) {
+    longPressTriggered.current = false;
+
+    longPressTimer.current = setTimeout(() => {
+      longPressTriggered.current = true;
+      setActiveDeleteId((current) => (current === postId ? null : postId));
+    }, 500);
+  }
+
+  function handleTouchEnd() {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  }
+
   async function sendMessage() {
     if (!message.trim() && !image) return;
 
@@ -41,7 +75,7 @@ export default function Page() {
 
       await axios.post(
         "/api/posts",
-        { topicId, message, image },
+        { topicId, message, image, youtubeId },
         { headers: { Authorization: `Bearer ${token}` } },
       );
 
@@ -61,6 +95,11 @@ export default function Page() {
     getTopic();
     getPosts();
   }, []);
+
+  useEffect(() => {
+    const youtubeId = extractYoutubeId(message);
+    setYoutubeId(youtubeId);
+  }, [message]);
 
   if (!topic) {
     return (
@@ -169,7 +208,7 @@ export default function Page() {
 
                     {/* MESSAGE CONTENT */}
                     <div
-                      className={`flex min-w-0 max-w-[82%] flex-col sm:max-w-[70%] ${
+                      className={`group relative flex min-w-0 max-w-[82%] flex-col sm:max-w-[70%] ${
                         isMine ? "items-end" : "items-start"
                       }`}
                     >
@@ -180,22 +219,36 @@ export default function Page() {
                         </span>
                       )}
 
-                      {/* BUBBLE */}
+                      {/* MESSAGE BUBBLE */}
                       <div
-                        className={`min-w-0 overflow-hidden rounded-2xl px-3.5 py-2.5 shadow-sm sm:px-4 sm:py-3 ${
+                        onTouchStart={() => {
+                          if (isMine) handleTouchStart(post._id);
+                        }}
+                        onTouchEnd={handleTouchEnd}
+                        onTouchMove={handleTouchEnd}
+                        onContextMenu={(e) => {
+                          if (isMine) e.preventDefault();
+                        }}
+                        onMouseEnter={() => {
+                          if (isMine) setActiveDeleteId(post._id);
+                        }}
+                        onMouseLeave={() => {
+                          if (isMine) setActiveDeleteId(null);
+                        }}
+                        className={`min-w-0 w-full overflow-hidden rounded-2xl px-3.5 py-2.5 shadow-sm transition-shadow duration-200 sm:px-4 sm:py-3 ${
                           isMine
                             ? "rounded-br-sm bg-indigo-600 text-white"
                             : "rounded-bl-sm border border-slate-100 bg-white text-slate-800"
                         }`}
                       >
                         {post.message && (
-                          <p
+                          <div
                             className={`whitespace-pre-wrap break-words text-sm leading-6 ${
                               isMine ? "text-white" : "text-slate-800"
-                            }`}
+                            } prose`}
                           >
-                            {post.message}
-                          </p>
+                            <Markdown>{post.message}</Markdown>
+                          </div>
                         )}
 
                         {post.image && (
@@ -207,6 +260,51 @@ export default function Page() {
                             }`}
                           />
                         )}
+
+                        {post.youtubeId && (
+                          <iframe
+                            width={560}
+                            height={315}
+                            src={`https://www.youtube.com/embed/${post.youtubeId}`}
+                            title="YouTube video player"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            referrerPolicy="strict-origin-when-cross-origin"
+                            allowFullScreen
+                          ></iframe>
+                        )}
+                      </div>
+                      <div className="group relative">
+                        {/* DELETE ACTION */}
+                        {isMine && (
+                          <div
+                            className="
+        absolute right-0 top-0 z-20
+        translate-y-2 opacity-0 pointer-events-none
+        transition-all duration-300 ease-out
+        group-hover:translate-y-0
+        group-hover:opacity-100
+        group-hover:pointer-events-auto
+      "
+                          >
+                            <button
+                              type="button"
+                              aria-label="Delete message"
+                              className="
+          flex items-center gap-2 rounded-full
+          border border-red-100 bg-white
+          px-4 py-2 text-xs font-semibold text-red-500
+          shadow-md transition-all duration-200
+          hover:scale-105 hover:border-red-200
+          hover:bg-red-50 hover:shadow-lg
+        "
+                              onClick={() => deleteMessage(post._id)}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        )}
+
+                        {/* YOUR MESSAGE CONTENT HERE */}
                       </div>
                     </div>
                   </div>
@@ -268,7 +366,7 @@ export default function Page() {
             </div>
 
             {/* TEXTAREA */}
-            <textarea
+            <TextareaAutosize
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               onKeyDown={(e) => {
