@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils";
 import { ClerkProvider, Show, SignIn, UserButton } from "@clerk/nextjs";
+import "@uiw/react-markdown-preview/markdown.css";
+import "@uiw/react-md-editor/markdown-editor.css";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Suspense } from "react";

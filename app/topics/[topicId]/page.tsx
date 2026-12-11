@@ -4,8 +4,9 @@ import { Post, Topic } from "@/app/api/utils";
 import { UploadButton } from "@/lib/uploadthing";
 import { Button } from "@base-ui/react";
 import { useAuth } from "@clerk/nextjs";
+import MDEditor from "@uiw/react-md-editor";
 import axios from "axios";
-import { Trash2 } from "lucide-react";
+import { Bold, Trash2 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
@@ -21,6 +22,7 @@ export default function Page() {
   const [activeDeleteId, setActiveDeleteId] = useState<string | null>("");
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
   const longPressTriggered = useRef(false);
+  const [editorEnabled, setEditorEnabled] = useState(false);
 
   const params = useParams();
   const { topicId } = params;
@@ -344,72 +346,124 @@ export default function Page() {
           )}
 
           {/* INPUT AREA */}
-          <div className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2 transition focus-within:border-indigo-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-indigo-50 sm:gap-3">
-            {/* IMAGE UPLOAD */}
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center">
-              <UploadButton
-                endpoint="imageUploader"
-                onClientUploadComplete={(res) => {
-                  const imageUrl = res[0].ufsUrl;
-                  setImage(imageUrl);
-                }}
-                onUploadError={(err) => alert(err.message)}
-                appearance={{
-                  button:
-                    "h-10 w-10 min-w-10 rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 text-xs transition",
-                  allowedContent: "hidden",
-                }}
-                content={{
-                  button: "📎",
-                }}
-              />
+          <div className="mx-auto w-full max-w-3xl rounded-2xl border border-slate-200 bg-slate-50 p-2 transition focus-within:border-indigo-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-indigo-50">
+            {/* COMPOSER TOOLBAR */}
+            <div className="mb-2 flex items-center justify-between px-1">
+              {/* LEFT ACTIONS */}
+              <div className="flex items-center gap-2">
+                {/* IMAGE UPLOAD */}
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center">
+                  <UploadButton
+                    endpoint="imageUploader"
+                    onClientUploadComplete={(res) => {
+                      const imageUrl = res[0].ufsUrl;
+                      setImage(imageUrl);
+                    }}
+                    onUploadError={(err) => alert(err.message)}
+                    appearance={{
+                      button:
+                        "h-9 w-9 min-w-9 rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 text-xs transition",
+                      allowedContent: "hidden",
+                    }}
+                    content={{
+                      button: "📎",
+                    }}
+                  />
+                </div>
+
+                {/* FORMAT TOGGLE */}
+                <button
+                  type="button"
+                  onClick={() => setEditorEnabled((prev) => !prev)}
+                  aria-pressed={editorEnabled}
+                  className={`flex h-9 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-all duration-200 ${
+                    editorEnabled
+                      ? "border-indigo-200 bg-indigo-100 text-indigo-700"
+                      : "border-slate-200 bg-white text-slate-500 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
+                  }`}
+                >
+                  <Bold size={15} />
+                </button>
+              </div>
+
+              {/* EDITOR STATUS */}
+              {editorEnabled && (
+                <span className="flex items-center gap-1.5 text-[10px] font-semibold text-indigo-600">
+                  <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
+                  Markdown enabled
+                </span>
+              )}
             </div>
 
-            {/* TEXTAREA */}
-            <TextareaAutosize
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  if (!loading && (message.trim() || image)) {
-                    sendMessage();
-                  }
-                }
-              }}
-              disabled={loading}
-              placeholder="Write a message..."
-              rows={1}
-              className="max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 disabled:opacity-50"
-            />
-
-            {/* SEND BUTTON */}
-            <Button
-              onClick={sendMessage}
-              disabled={loading || (!message.trim() && !image)}
-              className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40 sm:px-5"
-            >
-              {loading ? (
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+            {/* MESSAGE INPUT */}
+            <div className="flex items-end gap-2">
+              {editorEnabled ? (
+                /* MARKDOWN EDITOR */
+                <div
+                  data-color-mode="light"
+                  className="min-w-0 flex-1 overflow-hidden rounded-xl border border-slate-200 bg-white"
+                >
+                  <MDEditor
+                    value={message}
+                    onChange={(value) => setMessage(value || "")}
+                    preview="edit"
+                    height={140}
+                    visibleDragbar={false}
+                    textareaProps={{
+                      placeholder: "Write a message...",
+                      spellCheck: true,
+                    }}
+                  />
+                </div>
               ) : (
-                <>
-                  <span className="hidden sm:inline">Send</span>
-                  <svg
-                    className="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="m5 12 14-7-5 14-2-6-7-1Z"
-                    />
-                  </svg>
-                </>
+                /* NORMAL TEXTAREA */
+                <TextareaAutosize
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+
+                      if (!loading && (message.trim() || image)) {
+                        sendMessage();
+                      }
+                    }
+                  }}
+                  disabled={loading}
+                  placeholder="Write a message..."
+                  rows={1}
+                  className="max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 disabled:opacity-50"
+                />
               )}
-            </Button>
+
+              {/* SEND BUTTON */}
+              <Button
+                onClick={sendMessage}
+                disabled={loading || (!message.trim() && !image)}
+                className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40 sm:px-5"
+              >
+                {loading ? (
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                ) : (
+                  <>
+                    <span className="hidden sm:inline">Send</span>
+                    <svg
+                      className="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="m5 12 14-7-5 14-2-6-7-1Z"
+                      />
+                    </svg>
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
 
           <p className="mt-2 text-center text-[10px] text-slate-400 sm:text-[11px]">

@@ -11,6 +11,7 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@clerk/nextjs": "^7.10.11",
+    "@uiw/react-md-editor": "^4.2.6",
     "@uploadthing/react": "^7.3.3",
     "axios": "^1.21.1",
     "class-variance-authority": "^0.7.1",
