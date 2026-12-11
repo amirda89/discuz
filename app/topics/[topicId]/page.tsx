@@ -44,6 +44,10 @@ export default function Page() {
     axios.delete(`/api/posts/${postId}`).then(() => getPosts());
   }
 
+  function updateMessage(postId: string, newMessage: string) {
+    axios.put(`/api/posts/${postId}`, newMessage);
+  }
+
   function extractYoutubeId(text: String): string | null {
     const regex =
       /(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|embed\/|v\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
